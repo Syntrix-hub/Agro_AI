@@ -92,9 +92,9 @@ def get_pump_status(farm_id: int, current_user: User = Depends(get_current_user)
         target_duration_mins=controller.target_duration_mins
     )
 
-    # Update rain lock state if changed by engine
-    if decision.get("rain_lock_state") != controller.rain_lock:
-        controller.rain_lock = decision.get("rain_lock_state", False)
+    # Keep rain_lock disabled
+    if controller.rain_lock:
+        controller.rain_lock = False
 
     # If decision recommends status change and we are in AUTO mode
     if controller.mode == "AUTO" and decision.get("should_change_status") and decision.get("target_status") != controller.status:
@@ -194,6 +194,10 @@ def get_iot_automation_status(
     else:
         moist_status = "OPTIMAL"
 
+    # Keep rain_lock disabled
+    if controller.rain_lock:
+        controller.rain_lock = False
+
     # Get last event
     last_event = db.query(PumpEvent).filter(
         PumpEvent.farm_id == farm.id
@@ -234,7 +238,7 @@ def send_pump_command(
 ):
     """
     Executes manual or auto control commands on the smart borewell controller.
-    Supports Manual ON/OFF, AUTO/MANUAL toggle, Rain Lock toggle, Emergency Stop and Reset.
+    Supports Manual ON/OFF, AUTO/MANUAL toggle, Emergency Stop and Reset.
     Always logs every command attempt, including BLOCKED events with reasons and states.
     """
     farm = db.query(Farm).filter(Farm.id == farm_id, Farm.user_id == current_user.id).first()
@@ -287,62 +291,16 @@ def send_pump_command(
             db.commit()
             raise HTTPException(status_code=400, detail=reason_msg)
 
-        # In AUTO mode: Rain Lock strictly blocks starting the pump
-        if controller.mode == "AUTO" and controller.rain_lock:
-            reason_msg = "Cannot start borewell: Rain Lock is currently active to prevent waterlogging in AUTO mode."
-            details = {
-                "farm_id": farm.id,
-                "pump_id": controller.device_id,
-                "device_id": controller.device_id,
-                "requested_command": action,
-                "result": "BLOCKED",
-                "reason": "RAIN_LOCK_ACTIVE",
-                "trigger_reason": reason_msg,
-                "timestamp": now.isoformat(),
-                "resulting_status": "OFF",
-                "resulting_pump_status": "OFF",
-                "rain_lock": True,
-                "emergency_stopped": controller.emergency_stopped
-            }
-            event = PumpEvent(
-                farm_id=farm.id,
-                event_type="BLOCKED_RAIN_LOCK",
-                trigger_reason=reason_msg,
-                pump_id=controller.device_id,
-                device_id=controller.device_id,
-                requested_command=action,
-                result="BLOCKED",
-                reason="RAIN_LOCK_ACTIVE",
-                resulting_status="OFF",
-                resulting_pump_status="OFF",
-                rain_lock=True,
-                details_json=json.dumps(details),
-                timestamp=now
-            )
-            db.add(event)
-            controller.last_command = f"BLOCKED: {action} (Rain Lock)"
-            controller.last_command_time = now
-            controller.last_updated = now
-            db.commit()
-            raise HTTPException(status_code=400, detail=reason_msg)
-        
-        # In MANUAL mode (or AUTO mode with Rain Lock inactive): Execute command
+        # Execute Pump ON command
         duration = getattr(cmd, "duration_mins", None) or getattr(cmd, "duration_minutes", None) or controller.target_duration_mins
-        is_manual_override = controller.rain_lock and controller.mode == "MANUAL"
-        
         controller.status = "ON"
-        controller.manual_override = is_manual_override
-        
-        if is_manual_override:
-            controller.last_command = f"MANUAL_OVERRIDE_START ({duration}m)"
-            reason_msg = cmd_reason or f"Manual operator override: Pump ON executed for {duration} minutes while Rain Lock is active."
-            event_type = "MANUAL_OVERRIDE_START"
-            event_reason = "MANUAL_RAIN_LOCK_OVERRIDE"
-        else:
-            controller.last_command = f"MANUAL_START ({duration}m)"
-            reason_msg = cmd_reason or f"Manual operator start command for {duration} minutes."
-            event_type = "MANUAL_START"
-            event_reason = reason_msg
+        controller.rain_lock = False
+        controller.manual_override = False
+        controller.last_command = f"MANUAL_START ({duration}m)"
+        reason_msg = cmd_reason or f"Manual operator start command for {duration} minutes."
+        event_type = "MANUAL_START"
+        event_reason = reason_msg
+        is_manual_override = False
 
         controller.last_command_time = now
         details = {
@@ -512,37 +470,6 @@ def send_pump_command(
         event = PumpEvent(
             farm_id=farm.id,
             event_type="RESET_EMERGENCY",
-            trigger_reason=reason_msg,
-            device_id=controller.device_id,
-            requested_command=action,
-            result="EXECUTED",
-            reason=reason_msg,
-            resulting_pump_status=controller.status,
-            rain_lock=controller.rain_lock,
-            details_json=json.dumps(details),
-            timestamp=now
-        )
-        db.add(event)
-
-    # Set Rain Lock Override
-    elif action == "TOGGLE_RAIN_LOCK":
-        controller.rain_lock = not controller.rain_lock
-        controller.last_command = f"RAIN_LOCK_{'ON' if controller.rain_lock else 'OFF'}"
-        controller.last_command_time = now
-        reason_msg = f"Rain lock set to {controller.rain_lock}."
-        details = {
-            "farm_id": farm.id,
-            "device_id": controller.device_id,
-            "requested_command": action,
-            "result": "EXECUTED",
-            "reason": reason_msg,
-            "timestamp": now.isoformat(),
-            "resulting_pump_status": controller.status,
-            "rain_lock": controller.rain_lock
-        }
-        event = PumpEvent(
-            farm_id=farm.id,
-            event_type="RAIN_LOCK_TOGGLE",
             trigger_reason=reason_msg,
             device_id=controller.device_id,
             requested_command=action,

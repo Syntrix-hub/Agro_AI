@@ -17,20 +17,57 @@ import {
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import api from '../services/api';
+import { formatDateTime, formatChartDateTime, formatLiveClock } from '../utils/dateTime';
 
 export default function SensorsPage() {
-  const { activeFarm, isSimulation, setIsSimulation } = useFarm();
+  const { activeFarm, fetchFarms, isSimulation, setIsSimulation } = useFarm();
   const [sensors, setSensors] = useState([]);
+  const [historyData, setHistoryData] = useState([]);
+  const [hardwareConnected, setHardwareConnected] = useState(false);
+  const [lastHardwareSeen, setLastHardwareSeen] = useState(null);
+  const [deviceIdInput, setDeviceIdInput] = useState('ESP32-AGRO-01');
+  const [binding, setBinding] = useState(false);
+  const [bindMessage, setBindMessage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currentDateTime, setCurrentDateTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const clock = setInterval(() => setCurrentDateTime(new Date()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+
+  useEffect(() => {
+    if (activeFarm) {
+      setDeviceIdInput(activeFarm.iot_device_id || 'ESP32-AGRO-01');
+    }
+  }, [activeFarm]);
 
   const fetchSensorData = () => {
-    if (activeFarm) {
-      setLoading(true);
-      api.get(`/sensors/${activeFarm.id}`)
-        .then((res) => setSensors(res.data))
-        .catch((err) => console.error(err))
-        .finally(() => setLoading(false));
-    }
+    if (!activeFarm) return;
+    setLoading(true);
+    Promise.all([
+      api.get(`/sensors/${activeFarm.id}`),
+      api.get(`/sensors/${activeFarm.id}/history`).catch(() => ({ data: null }))
+    ])
+      .then(([sensorRes, histRes]) => {
+        setSensors(sensorRes.data || []);
+        if (histRes?.data) {
+          const rawHistory = histRes.data.history || [];
+          const formattedHistory = rawHistory.map((pt) => ({
+            ...pt,
+            time: pt.timestamp ? formatChartDateTime(pt.timestamp) : pt.time,
+          }));
+          setHistoryData(formattedHistory);
+          const connected = Boolean(histRes.data.hardware_connected);
+          setHardwareConnected(connected);
+          setLastHardwareSeen(histRes.data.last_hardware_seen || null);
+          if (connected && isSimulation) {
+            setIsSimulation(false);
+          }
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -39,8 +76,35 @@ export default function SensorsPage() {
     return () => clearInterval(interval);
   }, [activeFarm]);
 
-  // Telemetry historical chart data
-  const telemetryHistory = [
+  const handleBindDevice = async (e) => {
+    e.preventDefault();
+    if (!activeFarm) return;
+    setBinding(true);
+    setBindMessage(null);
+    try {
+      const res = await api.post(`/sensors/${activeFarm.id}/bind-device`, {
+        device_id: deviceIdInput.trim() || null
+      });
+      await fetchFarms();
+      fetchSensorData();
+      setBindMessage({
+        type: 'success',
+        text: res.data.iot_device_id
+          ? `Bound ${res.data.iot_device_id} to ${activeFarm.name} (Farm ID: ${activeFarm.id}).`
+          : `Unbound hardware device from ${activeFarm.name}.`
+      });
+    } catch (err) {
+      setBindMessage({
+        type: 'error',
+        text: err.response?.data?.detail || 'Failed to bind ESP32 device ID.'
+      });
+    } finally {
+      setBinding(false);
+    }
+  };
+
+  // Fallback baseline trend when no hardware readings exist yet
+  const fallbackHistory = [
     { time: '06:00', moisture: 48, temp: 22, humidity: 75 },
     { time: '08:00', moisture: 46, temp: 24, humidity: 71 },
     { time: '10:00', moisture: 44, temp: 26, humidity: 68 },
@@ -50,11 +114,13 @@ export default function SensorsPage() {
     { time: '18:00', moisture: 45, temp: 25, humidity: 70 },
     { time: '20:00', moisture: 47, temp: 23, humidity: 74 },
   ];
+  const telemetryHistory = historyData.length > 0 ? historyData : fallbackHistory;
 
-  const getSensorIcon = (name) => {
-    const n = name?.toLowerCase() || '';
+  const getSensorIcon = (name, sensorType) => {
+    const n = `${name || ''} ${sensorType || ''}`.toLowerCase();
     if (n.includes('moisture')) return <Droplets className="w-5 h-5 text-teal-400" />;
     if (n.includes('temp')) return <Thermometer className="w-5 h-5 text-amber-400" />;
+    if (n.includes('humidity')) return <Wifi className="w-5 h-5 text-sky-400" />;
     if (n.includes('solar') || n.includes('light')) return <Sun className="w-5 h-5 text-yellow-400" />;
     return <Cpu className="w-5 h-5 text-emerald-400" />;
   };
@@ -81,7 +147,11 @@ export default function SensorsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="px-3 py-2 rounded-xl bg-[#0E1E18] border border-[#1B382D] text-[11px] font-semibold text-[#F3F7F5] tabular-nums">
+            {formatLiveClock(currentDateTime)}
+          </div>
+
           <button
             onClick={fetchSensorData}
             className="os-btn-secondary p-2.5"
@@ -104,28 +174,73 @@ export default function SensorsPage() {
         </div>
       </div>
 
-      {/* Mode Information Card */}
-      <div className="p-4 rounded-2xl bg-[#0E1E18] border border-[#1B382D] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+      {/* Mode & ESP32 Hardware Binding Card */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#0E1E18] border border-[#1B382D] text-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                hardwareConnected
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                  : 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+              }`}
+            >
+              {hardwareConnected ? <Radio className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
+            </div>
+            <div>
+              <p className="font-bold text-[#F3F7F5]">
+                {hardwareConnected
+                  ? 'ESP32 Physical Hardware Connected (Live Telemetry)'
+                  : isSimulation
+                    ? 'Telemetry Simulation Active (Development & Demo)'
+                    : 'Hardware Ingestion Gateway Listening (Production)'}
+              </p>
+              <p className="text-[11px] text-[#8FA59B] mt-0.5">
+                {hardwareConnected
+                  ? `Receiving live readings on /api/sensors/esp32/telemetry${lastHardwareSeen ? ` • Last packet: ${formatDateTime(lastHardwareSeen)}` : ''}`
+                  : 'Bind an ESP32 Device ID below and point your sketch to POST http://<YOUR-PC-IP>:8000/api/sensors/esp32/telemetry'}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-bold text-[#F3F7F5]">
-              {isSimulation
-                ? 'Telemetry Simulation Active (Development & Demo)'
-                : 'Hardware Ingestion Gateway Listening (Production)'}
-            </p>
-            <p className="text-[11px] text-[#8FA59B] mt-0.5">
-              {isSimulation
-                ? 'Generating real-world calibrated variations for moisture, temperature, and ambient EC testing.'
-                : 'Send POST payloads with API keys to `/api/sensors/readings` from your ESP32 / Arduino LoRa nodes.'}
-            </p>
-          </div>
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#08120E] border border-[#1B382D] text-[#8FA59B] self-start sm:self-auto">
+            Polling: Every 8s
+          </span>
         </div>
-        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#08120E] border border-[#1B382D] text-[#8FA59B] self-start sm:self-auto">
-          Polling: Every 8s
-        </span>
+
+        <form onSubmit={handleBindDevice} className="pt-3 border-t border-[#1B382D] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2">
+            <label htmlFor="esp32-device-id" className="text-[11px] font-bold text-[#8FA59B] uppercase tracking-wider shrink-0">
+              ESP32 Device ID:
+            </label>
+            <input
+              id="esp32-device-id"
+              type="text"
+              value={deviceIdInput}
+              onChange={(e) => setDeviceIdInput(e.target.value)}
+              placeholder="e.g. ESP32-AGRO-01"
+              className="os-input text-xs py-2 px-3 bg-[#08120E] border border-[#1B382D] rounded-xl text-[#F3F7F5] w-full sm:max-w-xs"
+            />
+            {activeFarm && (
+              <span className="text-[11px] text-[#8FA59B]">
+                Farm ID: <strong className="text-emerald-400">{activeFarm.id}</strong>
+                {activeFarm.iot_device_id ? ` • Bound: ${activeFarm.iot_device_id}` : ' • Not bound yet'}
+              </span>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={binding || !activeFarm}
+            className="os-btn-primary px-4 py-2 text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+          >
+            {binding ? 'Saving...' : 'Bind ESP32 Device'}
+          </button>
+        </form>
+
+        {bindMessage && (
+          <p className={`text-[11px] font-semibold ${bindMessage.type === 'success' ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {bindMessage.text}
+          </p>
+        )}
       </div>
 
       {/* Sensor Node Telemetry Cards */}
@@ -135,7 +250,7 @@ export default function SensorsPage() {
             <div className="flex items-start justify-between border-b border-[#1B382D] pb-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#08120E] border border-[#1B382D] flex items-center justify-center shrink-0">
-                  {getSensorIcon(sensor.name)}
+                  {getSensorIcon(sensor.name, sensor.sensor_type)}
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-[#F3F7F5]">{sensor.name}</h3>
@@ -147,7 +262,9 @@ export default function SensorsPage() {
                 className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
                   sensor.status === 'Online'
                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                    : sensor.status === 'Warning'
+                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                      : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
                 }`}
               >
                 <CheckCircle className="w-3 h-3" /> {sensor.status}
@@ -160,7 +277,7 @@ export default function SensorsPage() {
                 <span className="text-sm text-[#8FA59B] font-bold ml-1.5">{sensor.unit}</span>
               </div>
               <span className="text-[10px] text-[#8FA59B]">
-                Updated: {new Date(sensor.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                Updated: {formatDateTime(sensor.last_updated)}
               </span>
             </div>
           </div>
@@ -172,9 +289,11 @@ export default function SensorsPage() {
         <div className="flex items-center justify-between border-b border-[#1B382D] pb-3">
           <h3 className="text-base font-bold font-heading text-[#F3F7F5] flex items-center gap-2">
             <Activity className="w-4 h-4 text-emerald-400" />
-            <span>24-Hour Soil Moisture & Air Temperature Trend</span>
+            <span>{historyData.length > 0 ? 'Live Hardware Soil Moisture & Temperature Trend' : '24-Hour Soil Moisture & Air Temperature Trend'}</span>
           </h3>
-          <span className="text-[11px] text-[#8FA59B]">LoRa Node #01 Ground Probe</span>
+          <span className="text-[11px] text-[#8FA59B]">
+            {historyData.length > 0 ? `${historyData.length} live packets logged` : 'Baseline Demo Curve (awaiting ESP32 packets)'}
+          </span>
         </div>
 
         <div className="h-72 w-full pt-2">

@@ -18,6 +18,7 @@ import {
   Compass
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AgroVisionLogo from '../components/AgroVisionLogo';
 
 export default function Landing() {
   const shouldReduceMotion = useReducedMotion();
@@ -159,167 +160,265 @@ export default function Landing() {
     }
   ];
 
+  const projectGallery = [
+    {
+      src: '/assets/home-farm-hero.jpg',
+      alt: 'Hands holding rich fertile soil with a vibrant green seedling in warm sunlight',
+      tag: 'Soil & Crop Foundation',
+      title: 'Precision Soil & Yield AI',
+      desc: 'Soil NPK, pH suitability, crop recommendations, and harvest yield forecasting tailored to every acre.',
+      accent: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/15'
+    },
+    {
+      src: '/assets/login-farm-1.jpg',
+      alt: 'Precision drip irrigation lines and wireless IoT soil sensor in sunlit crop rows',
+      tag: 'ESP32 IoT Telemetry',
+      title: 'Smart Sensors & Borewell Control',
+      desc: 'Live ESP32 capacitive moisture, DS18B20 soil temp, DHT22 microclimate sensing, and automated irrigation.',
+      accent: 'text-teal-300 border-teal-500/30 bg-teal-500/15'
+    },
+    {
+      src: '/assets/login-farm-2.jpg',
+      alt: 'Farmer inspecting healthy green crops with a digital tablet in a smart farm',
+      tag: 'AI Farm Co-Pilot',
+      title: 'Leaf Pathology & Daily Plans',
+      desc: '95.03% accurate MobileNetV2 crop disease scanning paired with daily action guidance in 11 Indian languages.',
+      accent: 'text-cyan-300 border-cyan-500/30 bg-cyan-500/15'
+    },
+    {
+      src: '/assets/login-farm-3.jpg',
+      alt: 'Terraced green agricultural fields with morning mist and irrigation at sunrise',
+      tag: 'Climate & Water',
+      title: 'Hyperlocal Weather & FAO-56',
+      desc: 'Open-Meteo live meteorological radar combined with FAO-56 crop water depletion physics to save water.',
+      accent: 'text-emerald-200 border-emerald-400/30 bg-emerald-400/15'
+    }
+  ];
+
   return (
-    <div className="space-y-20 sm:space-y-24 pb-16 selection:bg-emerald-500 selection:text-black">
+    <div className="space-y-20 sm:space-y-28 pb-20 selection:bg-emerald-500 selection:text-black">
       {/* ========================================================================= */}
-      {/* 1. HERO SECTION & VISUAL PREVIEW */}
+      {/* 1. CENTERED HERO SHOWCASE WITH OFFICIAL LOGO & REALISTIC FARM BACKDROP */}
       {/* ========================================================================= */}
-      <section className="pt-4 sm:pt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column: Hero Copy */}
-          <div className="lg:col-span-7 space-y-5 text-left">
-            <motion.div
-              initial={shouldReduceMotion ? {} : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981] text-xs font-mono font-semibold"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-              <span>AI-POWERED SMART AGRICULTURE</span>
-            </motion.div>
+      <section className="relative pt-8 sm:pt-12 pb-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-hidden">
+        {/* Soft Farming Backdrop Framing the Centered Hero */}
+        <div className="absolute inset-x-4 sm:inset-x-6 lg:inset-x-8 top-2 bottom-0 rounded-3xl overflow-hidden border border-[#1B382D]/80 pointer-events-none">
+          <img
+            src="/assets/home-farm-hero.jpg"
+            alt="Hands holding fertile soil and a healthy green sprout"
+            className="w-full h-full object-cover opacity-25 scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#08120E]/80 via-[#08120E]/88 to-[#08120E]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.16)_0%,transparent_65%)]" />
+        </div>
 
-            <div className="space-y-2">
-              <motion.h1
-                initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.05 }}
-                className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-[#F3F7F5] tracking-tight leading-[1.15]"
-              >
-                Smarter Farms. <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">
-                  Better Decisions.
-                </span>
-              </motion.h1>
+        <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto space-y-6">
+          {/* Status Pill */}
+          <motion.div
+            initial={shouldReduceMotion ? {} : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0E1E18]/90 border border-[#10B981]/30 text-[#10B981] text-[11px] sm:text-xs font-mono font-semibold shadow-lg shadow-emerald-950/30 backdrop-blur-md"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+            <span>AI-POWERED SMART AGRICULTURE ECOSYSTEM</span>
+          </motion.div>
 
-              <motion.p
-                initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.1 }}
-                className="text-sm sm:text-base font-semibold text-emerald-400/90"
-              >
-                AI-powered intelligence for every stage of your farming journey.
-              </motion.p>
+          {/* CENTERPIECE: Official AgroVision AI Logo */}
+          <motion.div
+            initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.94, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex flex-col items-center justify-center py-2 sm:py-3"
+          >
+            <div className="relative p-5 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0E1E18]/85 to-[#08120E]/90 border border-emerald-500/25 shadow-[0_20px_60px_-15px_rgba(16,185,129,0.25)] backdrop-blur-xl">
+              <div className="absolute -inset-px rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-400/10 to-cyan-500/20 opacity-60 pointer-events-none" />
+              <AgroVisionLogo variant="hero" glow animated />
             </div>
+
+            {/* Quick Capability Micro-Pills */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono">
+              <span className="px-2.5 py-1 rounded-full bg-[#0E1E18] border border-[#1B382D] text-emerald-300">
+                5 Production ML Models
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#0E1E18] border border-[#1B382D] text-teal-300">
+                Live ESP32 IoT Telemetry
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#0E1E18] border border-[#1B382D] text-cyan-300">
+                11 Indian Languages
+              </span>
+            </div>
+          </motion.div>
+
+          {/* Hero Headline & Subtitle */}
+          <div className="space-y-3">
+            <motion.h1
+              initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.08 }}
+              className="text-3xl sm:text-5xl lg:text-6xl font-bold font-heading text-[#F3F7F5] tracking-tight leading-[1.12]"
+            >
+              Smarter Farms.{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300">
+                Better Decisions.
+              </span>
+            </motion.h1>
 
             <motion.p
               initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.15 }}
-              className="text-xs sm:text-sm text-[#8FA59B] leading-relaxed max-w-xl"
+              transition={{ duration: 0.35, delay: 0.14 }}
+              className="text-sm sm:text-base text-[#8FA59B] leading-relaxed max-w-2xl mx-auto"
             >
-              AgroVision AI brings together farm data, weather intelligence, crop health, soil conditions, IoT sensors and AI-powered recommendations to help farmers make practical decisions.
+              AgroVision AI unites real-time ESP32 field sensors, hyperlocal weather radar, computer-vision crop diagnostics, and an autonomous AI Farm Co-Pilot into one clear command center.
             </motion.p>
-
-            {/* Action Buttons */}
-            <motion.div
-              initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.2 }}
-              className="flex flex-wrap items-center gap-3 pt-1"
-            >
-              <Link
-                to={user ? "/dashboard" : "/register"}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-[#08120E] font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/15 hover:shadow-emerald-500/25 transition-all duration-200 active:scale-[0.98]"
-              >
-                <span>{user ? "Go to Dashboard" : "Get Started Free"}</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <a
-                href="#how-it-works"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0E1E18] hover:bg-[#1B382D]/40 text-[#F3F7F5] border border-[#1B382D] text-xs sm:text-sm font-medium transition-all duration-200 hover:border-emerald-500/30 active:scale-[0.98]"
-              >
-                <span>Explore AgroVision</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#8FA59B]" />
-              </a>
-            </motion.div>
-
-            {/* Trust Status Line */}
-            <motion.div
-              initial={shouldReduceMotion ? {} : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.35, delay: 0.25 }}
-              className="pt-2 flex items-center gap-2 text-[11px] text-[#8FA59B]/90 font-medium"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
-              <span>One platform for understanding, monitoring and managing your farm.</span>
-            </motion.div>
           </div>
 
-          {/* Right Column: Hero Visual Intelligence Preview */}
-          <div className="lg:col-span-5">
-            <motion.div
-              initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="rounded-xl bg-[#0E1E18] border border-[#1B382D] p-5 shadow-xl shadow-black/40 relative overflow-hidden"
+          {/* Centered Action Buttons */}
+          <motion.div
+            initial={shouldReduceMotion ? {} : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.2 }}
+            className="flex flex-wrap items-center justify-center gap-3.5 pt-1"
+          >
+            <Link
+              to={user ? "/dashboard" : "/register"}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-[#08120E] font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
             >
-              {/* Card Header */}
-              <div className="flex items-center justify-between pb-3.5 border-b border-[#1B382D]">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">🌱</span>
-                  <span className="text-xs font-mono font-bold tracking-wider text-[#F3F7F5] uppercase">
-                    FARM INTELLIGENCE
-                  </span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                  AgroVision Intelligence Preview
+              <span>{user ? "Open Farm Dashboard" : "Get Started Free"}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0E1E18]/90 hover:bg-[#162E25] text-[#F3F7F5] border border-[#1B382D] hover:border-emerald-500/40 text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <span>Explore AgroVision</span>
+              <ChevronRight className="w-4 h-4 text-emerald-400" />
+            </a>
+          </motion.div>
+        </div>
+
+        {/* Centered Live Intelligence Preview Strip */}
+        <motion.div
+          initial={shouldReduceMotion ? {} : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.22 }}
+          className="relative z-10 mt-10 sm:mt-12 max-w-5xl mx-auto rounded-2xl bg-gradient-to-b from-[#0E1E18]/95 to-[#0A1712]/95 border border-[#1B382D] hover:border-emerald-500/35 p-5 sm:p-6 shadow-2xl shadow-black/60 transition-colors"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#1B382D]">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-xs font-mono font-bold tracking-wider text-[#F3F7F5] uppercase">
+                LIVE FARM INTELLIGENCE PREVIEW
+              </span>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              Hardware + ML Telemetry Sync
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 py-4">
+            <div className="p-3.5 rounded-xl bg-[#08120E] border border-[#1B382D] space-y-1.5">
+              <span className="text-[11px] text-[#8FA59B] font-medium">Farm Health</span>
+              <div className="flex items-center justify-between">
+                <span className="text-lg font-mono font-bold text-[#F3F7F5]">88/100</span>
+                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Optimal</span>
+              </div>
+              <div className="w-full h-1.5 bg-[#0E1E18] rounded-full overflow-hidden">
+                <div className="w-[88%] h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" />
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#08120E] border border-[#1B382D] space-y-1">
+              <span className="text-[11px] text-[#8FA59B] font-medium">Soil Moisture (ESP32)</span>
+              <div className="flex items-center gap-1.5 text-lg font-mono font-bold text-teal-300">
+                <Droplets className="w-4 h-4 text-teal-400" />
+                <span>41% VWC</span>
+              </div>
+              <span className="text-[10px] text-[#8FA59B] block">Root zone balanced</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#08120E] border border-[#1B382D] space-y-1">
+              <span className="text-[11px] text-[#8FA59B] font-medium">Microclimate Radar</span>
+              <div className="flex items-center gap-1.5 text-lg font-bold text-amber-300">
+                <CloudSun className="w-4 h-4 text-amber-400" />
+                <span>28.4°C</span>
+              </div>
+              <span className="text-[10px] text-[#8FA59B] block">Open-Meteo Live Feed</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#08120E] border border-[#1B382D] space-y-1">
+              <span className="text-[11px] text-[#8FA59B] font-medium">Crop Pathology AI</span>
+              <div className="flex items-center gap-1.5 text-lg font-bold text-emerald-400">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Healthy</span>
+              </div>
+              <span className="text-[10px] text-[#8FA59B] block">95.03% MobileNetV2</span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-[#F3F7F5]/95">
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                <strong className="text-emerald-300">AI Insight:</strong> Soil moisture and crop stage are balanced — schedule next drip check tomorrow morning (6:00 AM – 8:30 AM).
+              </span>
+            </div>
+            <span className="text-[10px] text-[#8FA59B]/70 font-mono shrink-0">
+              Illustrative Farm Preview
+            </span>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 1B. REALISTIC PROJECT SHOWCASE GALLERY (AGROVISION IN THE FIELD) */}
+      {/* ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-semibold">
+            AGROVISION IN THE FIELD
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold font-heading text-[#F3F7F5] tracking-tight">
+            Where real farming meets intelligent technology.
+          </h2>
+          <p className="text-xs sm:text-sm text-[#8FA59B] leading-relaxed">
+            Built for real fields—connecting ESP32 hardware sensors, machine learning diagnostics, weather intelligence, and sustainable irrigation in one ecosystem.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {projectGallery.map((item, idx) => (
+            <motion.div
+              key={item.title}
+              initial={shouldReduceMotion ? {} : { opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-20px' }}
+              transition={{ duration: 0.35, delay: idx * 0.07 }}
+              className="group rounded-2xl bg-[#0E1E18] border border-[#1B382D] hover:border-emerald-500/45 overflow-hidden shadow-xl shadow-black/40 hover:-translate-y-1 transition-all duration-300 flex flex-col"
+            >
+              <div className="relative aspect-[16/9] overflow-hidden bg-[#08120E]">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0E1E18] via-transparent to-black/25" />
+                <span className={`absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border backdrop-blur-md ${item.accent}`}>
+                  {item.tag}
                 </span>
               </div>
-
-              {/* Metric Rows */}
-              <div className="py-4 space-y-3">
-                <div className="flex items-center justify-between text-xs py-1 border-b border-[#1B382D]/40">
-                  <span className="text-[#8FA59B]">Farm Health</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 h-1.5 bg-[#08120E] rounded-full overflow-hidden">
-                      <div className="w-[88%] h-full bg-emerald-400 rounded-full" />
-                    </div>
-                    <span className="font-mono font-bold text-[#F3F7F5]">88</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs py-1 border-b border-[#1B382D]/40">
-                  <span className="text-[#8FA59B]">Soil Moisture</span>
-                  <div className="flex items-center gap-1.5 font-mono font-semibold text-teal-300">
-                    <Droplets className="w-3.5 h-3.5 text-teal-400" />
-                    <span>41%</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs py-1 border-b border-[#1B382D]/40">
-                  <span className="text-[#8FA59B]">Weather</span>
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-300">
-                    <CloudSun className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Rain</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs py-1">
-                  <span className="text-[#8FA59B]">Crop Health</span>
-                  <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Healthy
-                  </span>
-                </div>
-              </div>
-
-              {/* AI Insight Box */}
-              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>✨ AI Insight</span>
-                </div>
-                <p className="text-[11px] text-[#F3F7F5]/90 leading-snug">
-                  Rain expected tomorrow. Consider delaying irrigation.
+              <div className="p-5 space-y-1.5 flex-1">
+                <h3 className="text-base sm:text-lg font-bold font-heading text-[#F3F7F5] group-hover:text-emerald-300 transition-colors">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-[#8FA59B] leading-relaxed">
+                  {item.desc}
                 </p>
               </div>
-
-              {/* Subtle Disclaimer Footer */}
-              <div className="mt-3 pt-2 text-[10px] text-[#8FA59B]/60 text-center font-mono">
-                Design Preview • Illustrative Farm Data
-              </div>
             </motion.div>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -350,7 +449,7 @@ export default function Landing() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
                 transition={{ duration: 0.3, delay: idx * 0.06 }}
-                className="p-5 rounded-xl bg-[#0E1E18] border border-[#1B382D] hover:border-emerald-500/40 transition-all duration-200 group flex flex-col justify-between"
+                className="p-5 rounded-2xl bg-gradient-to-b from-[#0E1E18] to-[#0B1712] border border-[#1B382D] hover:border-emerald-500/45 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/30 transition-all duration-200 group flex flex-col justify-between"
               >
                 <div className="space-y-3">
                   <div className={`w-9 h-9 rounded-lg ${cap.bg} border ${cap.border} flex items-center justify-center`}>
@@ -401,7 +500,7 @@ export default function Landing() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
                 transition={{ duration: 0.3, delay: idx * 0.08 }}
-                className="p-5 rounded-xl bg-[#0E1E18] border border-[#1B382D] relative overflow-hidden flex flex-col justify-between group hover:border-teal-500/30 transition-all duration-200"
+                className="p-5 rounded-2xl bg-gradient-to-b from-[#0E1E18] to-[#0B1712] border border-[#1B382D] relative overflow-hidden flex flex-col justify-between group hover:border-teal-500/40 hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-950/25 transition-all duration-200"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -858,7 +957,7 @@ export default function Landing() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
                 transition={{ duration: 0.3, delay: idx * 0.08 }}
-                className="p-6 rounded-xl bg-[#0E1E18] border border-[#1B382D] hover:border-emerald-500/30 transition-all flex flex-col justify-between space-y-4"
+                className="p-6 rounded-2xl bg-gradient-to-b from-[#0E1E18] to-[#0B1712] border border-[#1B382D] hover:border-emerald-500/40 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/30 transition-all duration-200 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">

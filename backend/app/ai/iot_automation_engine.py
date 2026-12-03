@@ -46,72 +46,24 @@ def evaluate_iot_automation_decision(
             "action_type": "EMERGENCY_LOCK",
             "reason": "EMERGENCY STOP ACTIVE: Automation is disabled and hardware pump locked in OFF state by farmer safety override.",
             "recommendation": "Clear Emergency Stop switch when field is safe to resume automation.",
-            "rain_lock_state": rain_lock,
+            "rain_lock_state": False,
             "safety_status": "EMERGENCY_LOCKED"
         }
 
     # Fail-Safe check: Sensor disconnected or failed
     effective_moisture = soil_moisture_pct if (sensor_connected and soil_moisture_pct is not None) else None
-    
-    # Rain Lock Rule: If rain expected (>= 40% probability) or Rain Lock active
-    is_heavy_rain_likely = rain_prob_next_24h >= 40.0
-    rain_lock_active = is_heavy_rain_likely or rain_lock
-    
+
     # Manual Mode Handling
     if pump_mode == "MANUAL":
-        if rain_lock_active and pump_status == "ON":
-            return {
-                "should_change_status": False,
-                "target_status": "ON",
-                "action_type": "MANUAL_OVERRIDE_HOLD",
-                "reason": f"System is in MANUAL mode with manual override active. Pump is ON despite rain forecast ({rain_prob_next_24h}% chance in next 24h).",
-                "recommendation": "Manual override active. Rain Lock is engaged. Monitor soil moisture to prevent waterlogging.",
-                "rain_lock_state": True,
-                "safety_status": "RAIN_LOCKED"
-            }
-        elif rain_lock_active and pump_status == "OFF":
-            return {
-                "should_change_status": False,
-                "target_status": "OFF",
-                "action_type": "MANUAL_MODE_HOLD",
-                "reason": f"System is in MANUAL mode. Pump is currently OFF. Rain Lock is active ({rain_prob_next_24h}% rain probability).",
-                "recommendation": "Manual mode active. Rain Lock is active. Explicit manual override will allow pump start if required.",
-                "rain_lock_state": True,
-                "safety_status": "RAIN_LOCKED"
-            }
-        else:
-            return {
-                "should_change_status": False,
-                "target_status": pump_status,
-                "action_type": "MANUAL_MODE_HOLD",
-                "reason": f"System is in MANUAL mode. Pump is currently {pump_status}. Automatic start/stop triggers are bypassed.",
-                "recommendation": "Switch to AUTO mode if you want AgroVision IoT to regulate soil moisture automatically.",
-                "rain_lock_state": False,
-                "safety_status": "NORMAL"
-            }
-
-    # AUTO MODE RAIN LOCK RULE
-    if rain_lock_active:
-        if pump_status == "ON":
-            return {
-                "should_change_status": True,
-                "target_status": "OFF",
-                "action_type": "AUTO_STOP_RAIN",
-                "reason": f"Rain expected / Rain Lock active ({rain_prob_next_24h}% chance in next 24h). Suspended irrigation to prevent waterlogging and fertilizer leaching in AUTO mode.",
-                "recommendation": f"Rain Lock active in AUTO mode. Soil will receive natural precipitation. Irrigation blocked.",
-                "rain_lock_state": True,
-                "safety_status": "RAIN_LOCKED"
-            }
-        elif pump_status == "OFF":
-            return {
-                "should_change_status": False,
-                "target_status": "OFF",
-                "action_type": "RAIN_LOCK_HOLD",
-                "reason": f"Rain Lock active ({rain_prob_next_24h}% rain probability). Automatic pump start blocked to conserve borewell groundwater and power.",
-                "recommendation": f"Rain Lock engaged ({rain_prob_next_24h}% rain forecast). Automatic start blocked.",
-                "rain_lock_state": True,
-                "safety_status": "RAIN_LOCKED"
-            }
+        return {
+            "should_change_status": False,
+            "target_status": pump_status,
+            "action_type": "MANUAL_MODE_HOLD",
+            "reason": f"System is in MANUAL mode. Pump is currently {pump_status}. Automatic start/stop triggers are bypassed.",
+            "recommendation": "Switch to AUTO mode if you want AgroVision IoT to regulate soil moisture automatically.",
+            "rain_lock_state": False,
+            "safety_status": "NORMAL"
+        }
 
     # AUTO MODE DECISION MATRIX
     # If no sensor is connected, use agronomic recommendation mode without hardware auto-trigger

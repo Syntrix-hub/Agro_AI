@@ -1,6 +1,13 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, List, Dict, Any, Union
 from datetime import datetime, timezone
+
+
+def _ensure_utc_datetime(v: Optional[datetime]) -> Optional[datetime]:
+    """Attach UTC timezone to naive SQLite datetimes so JSON includes Z."""
+    if v is not None and v.tzinfo is None:
+        return v.replace(tzinfo=timezone.utc)
+    return v
 
 # Auth & User Schemas
 class UserRegister(BaseModel):
@@ -81,6 +88,7 @@ class FarmCreate(BaseModel):
     crop_variety: Optional[str] = "Hybrid"
     sowing_date: Optional[str] = None
     expected_harvest: Optional[str] = None
+    iot_device_id: Optional[str] = None
 
 class FarmUpdate(BaseModel):
     name: Optional[str] = None
@@ -99,6 +107,7 @@ class FarmUpdate(BaseModel):
     crop_variety: Optional[str] = None
     sowing_date: Optional[str] = None
     expected_harvest: Optional[str] = None
+    iot_device_id: Optional[str] = None
 
 class FarmOut(FarmCreate):
     id: int
@@ -116,6 +125,20 @@ class SensorReadingCreate(BaseModel):
     value: float
     unit: str = "%"
 
+class HardwareTelemetryIn(BaseModel):
+    device_id: Optional[str] = None
+    farm_id: Optional[int] = None
+    temperature: Optional[float] = None
+    humidity: Optional[float] = None
+    soil_temperature: Optional[float] = None
+    soil_moisture: Optional[float] = None
+    irrigation_required: Optional[bool] = None
+    pump_status: Optional[str] = None
+    moisture_raw: Optional[int] = None
+
+class HardwareDeviceBindIn(BaseModel):
+    device_id: Optional[str] = None
+
 class SensorOut(BaseModel):
     id: int
     farm_id: int
@@ -126,6 +149,11 @@ class SensorOut(BaseModel):
     current_value: float
     unit: str
     last_updated: datetime
+
+    @field_validator("last_updated", mode="after")
+    @classmethod
+    def ensure_utc_timezone(cls, v: datetime) -> datetime:
+        return _ensure_utc_datetime(v)  # type: ignore[return-value]
 
     class Config:
         from_attributes = True
@@ -457,6 +485,11 @@ class PumpControllerOut(BaseModel):
     last_command_time: datetime
     last_updated: datetime
 
+    @field_validator("last_command_time", "last_updated", mode="after")
+    @classmethod
+    def ensure_utc_timezone(cls, v: datetime) -> datetime:
+        return _ensure_utc_datetime(v)  # type: ignore[return-value]
+
     class Config:
         from_attributes = True
 
@@ -482,6 +515,11 @@ class PumpEventOut(BaseModel):
     rain_lock: Optional[bool] = False
     details_json: Optional[str] = None
     timestamp: datetime
+
+    @field_validator("timestamp", mode="after")
+    @classmethod
+    def ensure_utc_timezone(cls, v: datetime) -> datetime:
+        return _ensure_utc_datetime(v)  # type: ignore[return-value]
 
     class Config:
         from_attributes = True
@@ -772,6 +810,11 @@ class IoTAutomationStatusOut(BaseModel):
     last_action_reason: Optional[str] = None
     last_action_time: Optional[datetime] = None
     safety_status: str # NORMAL, RAIN_LOCKED, EMERGENCY_LOCKED, SENSOR_TIMEOUT
+
+    @field_validator("last_action_time", mode="after")
+    @classmethod
+    def ensure_utc_timezone(cls, v: Optional[datetime]) -> Optional[datetime]:
+        return _ensure_utc_datetime(v)
 
 # Real ML Smart Irrigation Decision & Water Requirement Schemas
 class SmartIrrigationPredictIn(BaseModel):

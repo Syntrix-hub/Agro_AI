@@ -29,6 +29,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import api from '../services/api';
+import { formatDateTime, formatLiveClock } from '../utils/dateTime';
 
 const POPULAR_CROPS = [
   'Tomato',
@@ -91,6 +92,12 @@ const IRRIGATION_METHODS = [
 export default function IrrigationPage() {
   const { activeFarm, farms, setActiveFarm, loading: farmsLoading } = useFarm();
   const { t } = useAuth();
+  const [currentDateTime, setCurrentDateTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const clock = setInterval(() => setCurrentDateTime(new Date()), 1000);
+    return () => clearInterval(clock);
+  }, []);
 
   // Agronomic form inputs tied to current farm
   const [selectedCrop, setSelectedCrop] = useState('Tomato');
@@ -291,6 +298,34 @@ export default function IrrigationPage() {
     }
   }, [activeFarm?.id, loadFarmData]);
 
+  // Live 8-second polling for IoT soil moisture and borewell pump state
+  useEffect(() => {
+    if (!activeFarm?.id) return;
+    const farmId = activeFarm.id;
+    const pollTelemetry = async () => {
+      if (currentFarmIdRef.current !== farmId) return;
+      const [sensorRes, autoRes, pumpRes, eventsRes] = await Promise.all([
+        api.get(`/sensors/${farmId}`).catch(() => null),
+        api.get(`/pumps/automation-status/${farmId}`).catch(() => null),
+        api.get(`/pumps/${farmId}`).catch(() => null),
+        api.get(`/pumps/${farmId}/events`).catch(() => null)
+      ]);
+      if (currentFarmIdRef.current !== farmId) return;
+      const moistureSensor = sensorRes?.data?.find(
+        (s) => s.sensor_type === 'moisture' && s.status === 'Online'
+      );
+      if (moistureSensor && moistureSensor.current_value !== null && moistureSensor.current_value !== undefined) {
+        setIsSensorAvailable(true);
+        setSoilMoisture(Number(moistureSensor.current_value));
+      }
+      if (autoRes?.data) setAutomationStatus(autoRes.data);
+      if (pumpRes?.data) setPump(pumpRes.data);
+      if (eventsRes?.data) setEvents(eventsRes.data);
+    };
+    const interval = setInterval(pollTelemetry, 8000);
+    return () => clearInterval(interval);
+  }, [activeFarm?.id]);
+
   // Handle explicit farm switch from dropdown
   const handleFarmSwitch = (e) => {
     const selectedId = parseInt(e.target.value);
@@ -323,7 +358,7 @@ export default function IrrigationPage() {
     api.post('/smart-irrigation/predict', payload)
       .then((res) => {
         setPrediction(res.data);
-        // Refresh pump state in case rain lock was altered
+        // Refresh pump state
         api.get(`/pumps/automation-status/${activeFarm.id}`).then((aRes) => setAutomationStatus(aRes.data)).catch(() => {});
         api.get(`/pumps/${activeFarm.id}`).then((pRes) => setPump(pRes.data)).catch(() => {});
         api.get(`/pumps/${activeFarm.id}/events`).then((eRes) => setEvents(eRes.data || [])).catch(() => {});
@@ -385,7 +420,6 @@ export default function IrrigationPage() {
 
   const isPumpOn = (automationStatus?.pump_status || pump?.status) === 'ON';
   const isAutoMode = (automationStatus?.pump_mode || pump?.mode) === 'AUTO';
-  const isRainLocked = automationStatus?.rain_lock ?? pump?.rain_lock ?? false;
   const isEmergencyStopped = automationStatus?.emergency_stopped ?? pump?.emergency_stopped ?? false;
   const isHardwareConnected = Boolean(automationStatus?.hardware_connected ?? pump?.hardware_connected ?? false);
   const isSimulated = Boolean(automationStatus?.is_simulated ?? pump?.is_simulated ?? true);
@@ -463,6 +497,10 @@ export default function IrrigationPage() {
               <span>{activeFarm.name} (#{activeFarm.id})</span>
             </span>
           )}
+          <span className="px-3 py-1 rounded-lg bg-[#08120E] border border-[#1B382D] text-[#F3F7F5] font-semibold flex items-center gap-1.5 tabular-nums ml-auto">
+            <Clock className="w-3.5 h-3.5 text-[#14B8A6]" />
+            <span>{formatLiveClock(currentDateTime)}</span>
+          </span>
         </div>
       </div>
 
@@ -876,21 +914,6 @@ export default function IrrigationPage() {
 
       {/* SMART BOREWELL IOT CONTROLLER CARD */}
       <div className="os-card p-5 sm:p-6 space-y-5">
-        {/* Rain Lock Active Safety Banner */}
-        {isRainLocked && (
-          <div className="p-3.5 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center gap-3 text-[#F59E0B] text-xs font-semibold shadow-inner">
-            <CloudRain className="w-6 h-6 text-[#F59E0B] shrink-0" />
-            <div className="space-y-0.5">
-              <p className="text-[#F59E0B] font-bold text-xs">
-                🌧️ Rain Lock Active — Borewell Startup Intercepted (Farm #{activeFarm?.id || '—'})
-              </p>
-              <p className="text-[11px] text-[#8FA59B]">
-                Precipitation is forecasted in your farm zone. Holding borewell pumps prevents root zone hypoxia, soil nutrient leaching, and saves electrical energy.
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Emergency Stop Active Banner */}
         {isEmergencyStopped && (
           <div className="p-3.5 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center gap-3 text-[#EF4444] text-xs font-semibold shadow-inner">
@@ -943,11 +966,6 @@ export default function IrrigationPage() {
                 >
                   {isHardwareConnected ? '🟢 Hardware Online' : '🟡 Simulation / Hardware Not Connected'}
                 </span>
-                {isRainLocked && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/30">
-                    🌧️ Rain Lock Active
-                  </span>
-                )}
                 {isEmergencyStopped && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]/30">
                     🛑 Emergency Stop Active
@@ -962,7 +980,12 @@ export default function IrrigationPage() {
               <h2 className="text-xl font-bold text-[#F3F7F5]">
                 {pump?.name || (activeFarm ? `${activeFarm.name} Borewell Node` : 'Main Borewell Node')}
               </h2>
-              <p className="text-[11px] text-[#8FA59B]">Hardware ID: {pump?.device_id || `ESP32-PUMP-${String(activeFarm?.id || 1).padStart(4, '0')}`}</p>
+              <p className="text-[11px] text-[#8FA59B]">
+                Hardware ID: {pump?.device_id || `ESP32-PUMP-${String(activeFarm?.id || 1).padStart(4, '0')}`}
+                {(pump?.last_updated || automationStatus?.last_action_time) && (
+                  <> • Last Sync: {formatDateTime(pump?.last_updated || automationStatus?.last_action_time)}</>
+                )}
+              </p>
             </div>
           </div>
 
@@ -1073,18 +1096,6 @@ export default function IrrigationPage() {
                 <span>Emergency Stop engaged: Pump ON blocked</span>
               </p>
             )}
-            {!isEmergencyStopped && isRainLocked && isAutoMode && (
-              <p className="text-[10px] text-[#F59E0B] flex items-center gap-1">
-                <CloudRain className="w-3 h-3 shrink-0" />
-                <span>Rain Lock engaged: Auto-start blocked</span>
-              </p>
-            )}
-            {!isEmergencyStopped && isRainLocked && !isAutoMode && (
-              <p className="text-[10px] text-[#F59E0B] flex items-center gap-1">
-                <CloudRain className="w-3 h-3 shrink-0" />
-                <span>Rain Lock active: Evaluated by safety interlock</span>
-              </p>
-            )}
           </div>
 
           {/* Target Duration Selector */}
@@ -1140,7 +1151,7 @@ export default function IrrigationPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
             <div className="p-2.5 rounded-lg bg-[#08120E] border border-[#1B382D] space-y-0.5">
               <span className="text-[9px] text-[#8FA59B] uppercase font-semibold block">1. Soil Moisture</span>
               <p className="font-bold text-[#F3F7F5]">{soilMoisture}% VWC</p>
@@ -1171,14 +1182,6 @@ export default function IrrigationPage() {
               <span className="text-[9px] text-[#8FA59B] uppercase font-semibold block">4. Root Zone Target</span>
               <p className="font-bold text-[#F3F7F5]">65% VWC</p>
               <span className="text-[9px] text-[#14B8A6]">Field Capacity</span>
-            </div>
-
-            <div className="p-2.5 rounded-lg bg-[#08120E] border border-[#1B382D] col-span-2 sm:col-span-1 space-y-0.5">
-              <span className="text-[9px] text-[#8FA59B] uppercase font-semibold block">5. Rain Safety</span>
-              <p className={`font-bold ${isRainLocked ? 'text-[#F59E0B]' : 'text-[#10B981]'}`}>
-                {isRainLocked ? 'Locked (Rain)' : 'Clear to Run'}
-              </p>
-              <span className="text-[9px] text-[#8FA59B]">Radar Intercept</span>
             </div>
           </div>
         </div>
@@ -1221,7 +1224,7 @@ export default function IrrigationPage() {
                           Status: {evt.resulting_status}
                         </span>
                       )}
-                      <span>{new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                      <span>{formatDateTime(evt.timestamp)}</span>
                     </div>
                   </div>
                 );
