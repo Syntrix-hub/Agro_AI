@@ -4,6 +4,7 @@ import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, ShieldCheck, KeyRound, ArrowLeft } from 'lucide-react';
 import AgroVisionLogo from '../components/AgroVisionLogo';
+import { wakeBackend } from '../services/api';
 
 export default function Login() {
   const location = useLocation();
@@ -39,6 +40,7 @@ export default function Login() {
   ];
 
   useEffect(() => {
+    wakeBackend();
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % farmShowcaseSlides.length);
     }, 5500);
@@ -60,11 +62,7 @@ export default function Login() {
         navigate('/dashboard');
       }, 400);
     } else {
-      setError(
-        res.error && res.error.toLowerCase().includes('network')
-          ? 'Unable to connect to AgroVision AI. Please try again.'
-          : 'Email or password is incorrect.'
-      );
+      setError(res.error || 'Email or password is incorrect.');
     }
   };
 
@@ -80,7 +78,7 @@ export default function Login() {
         navigate('/dashboard');
       }, 400);
     } else {
-      setError('Demo login failed. Please check network connection.');
+      setError(res.error || 'Demo login failed. Please check network connection.');
     }
   };
 

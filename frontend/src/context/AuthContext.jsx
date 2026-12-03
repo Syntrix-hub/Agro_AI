@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api from '../services/api';
+import api, { BACKEND_ORIGIN } from '../services/api';
 import { TRANSLATIONS } from '../locales/translations';
 
 const AuthContext = createContext();
@@ -88,8 +88,7 @@ export const AuthProvider = ({ children }) => {
       return JSON.stringify(detail);
     }
     if (err.message === 'Network Error' || !err.response) {
-      const backendUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-      return `Cannot connect to backend server. Please verify the backend is online at ${backendUrl}.`;
+      return `Cannot connect to backend server (${BACKEND_ORIGIN}). If using Render free tier, please wait 30 seconds for the server to wake up and try again.`;
     }
     return err.message || defaultMsg;
   };

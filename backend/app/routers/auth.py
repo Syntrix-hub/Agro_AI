@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.session import get_db
-from app.models.models import User
+from app.models.models import User, Farm, Sensor
 from app.schemas.schemas import UserRegister, UserLogin, Token, UserOut, UserUpdate, LanguageUpdate, PasswordChangeIn
 from app.utils.auth import get_password_hash, verify_password, create_access_token, get_current_user
 
@@ -39,11 +39,83 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
         }
     }
 
+DEMO_EMAIL = "nishan@agrovision.ai"
+DEMO_PASSWORD = "password123"
+
+
+def _ensure_demo_farmer(db: Session) -> User:
+    """Ensure the demo farmer account and a starter farm exist in fresh deployments."""
+    demo_user = db.query(User).filter(User.email == DEMO_EMAIL).first()
+    if not demo_user:
+        demo_user = User(
+            full_name="Nishan Gowda (Demo Farmer)",
+            email=DEMO_EMAIL,
+            phone="+91 9876543210",
+            hashed_password=get_password_hash(DEMO_PASSWORD),
+            role="Farmer",
+            preferred_language="English",
+            location="Mandya, Karnataka",
+        )
+        db.add(demo_user)
+        db.commit()
+        db.refresh(demo_user)
+
+    has_farm = db.query(Farm).filter(Farm.user_id == demo_user.id).first()
+    if not has_farm:
+        demo_farm = Farm(
+            user_id=demo_user.id,
+            name="Green Valley Demo Farm",
+            size_acres=2.5,
+            location_name="Mandya, Karnataka",
+            latitude=12.5218,
+            longitude=76.8951,
+            soil_type="Loam",
+            soil_ph=6.5,
+            nitrogen=140.0,
+            phosphorus=42.0,
+            potassium=205.0,
+            water_source="Borewell",
+            irrigation_method="Drip Irrigation",
+            crop="Tomato",
+            crop_variety="Hybrid",
+            iot_device_id="ESP32-AGRO-01",
+        )
+        db.add(demo_farm)
+        db.commit()
+        db.refresh(demo_farm)
+
+        for s_name, s_type, s_unit, s_val in [
+            ("Soil Moisture Node", "moisture", "%", 44.0),
+            ("Air Temperature Node", "temp", "°C", 27.8),
+            ("Air Humidity Node", "humidity", "%", 64.0),
+            ("Soil Temperature Node", "soil_temp", "°C", 24.5),
+            ("Soil pH Probe", "ph", "pH", 6.5),
+            ("Soil NPK Sensor", "npk", "mg/kg", 140.0),
+            ("Water Tank Level", "tank", "%", 85.0),
+        ]:
+            db.add(
+                Sensor(
+                    farm_id=demo_farm.id,
+                    name=s_name,
+                    sensor_type=s_type,
+                    unit=s_unit,
+                    current_value=s_val,
+                    status="Online",
+                )
+            )
+        db.commit()
+
+    return demo_user
+
+
 @router.post("/login", response_model=Token)
 def login(user_in: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == user_in.email).first()
-    if not user or not verify_password(user_in.password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Invalid email or password")
+    if user_in.email == DEMO_EMAIL and user_in.password == DEMO_PASSWORD:
+        user = _ensure_demo_farmer(db)
+    else:
+        user = db.query(User).filter(User.email == user_in.email).first()
+        if not user or not verify_password(user_in.password, user.hashed_password):
+            raise HTTPException(status_code=400, detail="Invalid email or password")
 
     token = create_access_token(data={"sub": str(user.id)})
     return {

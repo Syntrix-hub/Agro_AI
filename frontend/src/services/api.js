@@ -4,16 +4,28 @@ const rawBaseUrl =
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD ? 'https://agrovision-ai-backend-g9gd.onrender.com' : '');
-const API_BASE_URL = rawBaseUrl
-  ? (rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl.replace(/\/+$/, '')}/api`)
-  : 'http://localhost:8000/api';
+export const BACKEND_ORIGIN = (
+  rawBaseUrl || 'http://localhost:8000'
+)
+  .replace(/\/api\/?$/, '')
+  .replace(/\/+$/, '');
+
+export const API_BASE_URL = `${BACKEND_ORIGIN}/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 65000, // Accommodate Render free-tier cold starts on mobile
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+let wakeStarted = false;
+export function wakeBackend() {
+  if (wakeStarted) return;
+  wakeStarted = true;
+  fetch(`${BACKEND_ORIGIN}/`, { method: 'GET', mode: 'cors' }).catch(() => {});
+}
 
 api.interceptors.request.use(
   (config) => {

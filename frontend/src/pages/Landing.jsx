@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -19,10 +19,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AgroVisionLogo from '../components/AgroVisionLogo';
+import { wakeBackend } from '../services/api';
 
 export default function Landing() {
   const shouldReduceMotion = useReducedMotion();
   const { user } = useAuth();
+
+  useEffect(() => {
+    wakeBackend();
+  }, []);
 
   // Core Value Capabilities (4 Main Ideas)
   const coreCapabilities = [
