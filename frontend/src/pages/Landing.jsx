@@ -18,7 +18,6 @@ import {
   Compass
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import AgroVisionLogo from '../components/AgroVisionLogo';
 import { wakeBackend } from '../services/api';
 
 export default function Landing() {
@@ -203,19 +202,11 @@ export default function Landing() {
   return (
     <div className="space-y-20 sm:space-y-28 pb-20 selection:bg-emerald-500 selection:text-black">
       {/* ========================================================================= */}
-      {/* 1. CENTERED HERO SHOWCASE WITH OFFICIAL LOGO & REALISTIC FARM BACKDROP */}
+      {/* 1. CENTERED HERO SHOWCASE WITH ATTRACTIVE FARMING IMAGE & LIVE PREVIEW */}
       {/* ========================================================================= */}
       <section className="relative pt-8 sm:pt-12 pb-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-hidden">
-        {/* Soft Farming Backdrop Framing the Centered Hero */}
-        <div className="absolute inset-x-4 sm:inset-x-6 lg:inset-x-8 top-2 bottom-0 rounded-3xl overflow-hidden border border-[#1B382D]/80 pointer-events-none">
-          <img
-            src="/assets/home-farm-hero.jpg"
-            alt="Hands holding fertile soil and a healthy green sprout"
-            className="w-full h-full object-cover opacity-25 scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#08120E]/80 via-[#08120E]/88 to-[#08120E]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.16)_0%,transparent_65%)]" />
-        </div>
+        {/* Ambient Radial Spotlight behind Centered Visual */}
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-[540px] sm:w-[760px] h-[380px] bg-gradient-to-tr from-emerald-500/18 via-teal-400/12 to-cyan-500/10 blur-[120px] rounded-full pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto space-y-6">
           {/* Status Pill */}
@@ -229,16 +220,30 @@ export default function Landing() {
             <span>AI-POWERED SMART AGRICULTURE ECOSYSTEM</span>
           </motion.div>
 
-          {/* CENTERPIECE: Official AgroVision AI Logo */}
+          {/* CENTERPIECE: Attractive Smart Agriculture Hero Image */}
           <motion.div
-            initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.94, y: 8 }}
+            initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex flex-col items-center justify-center py-2 sm:py-3"
+            className="relative w-full max-w-2xl mx-auto flex flex-col items-center justify-center"
           >
-            <div className="relative p-5 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0E1E18]/85 to-[#08120E]/90 border border-emerald-500/25 shadow-[0_20px_60px_-15px_rgba(16,185,129,0.25)] backdrop-blur-xl">
-              <div className="absolute -inset-px rounded-3xl bg-gradient-to-r from-emerald-500/20 via-teal-400/10 to-cyan-500/20 opacity-60 pointer-events-none" />
-              <AgroVisionLogo variant="hero" glow animated />
+            <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden bg-[#0E1E18] border border-emerald-500/35 shadow-[0_24px_70px_-15px_rgba(16,185,129,0.28)] group">
+              <img
+                src="/assets/home-farm-hero.jpg"
+                alt="Hands cradling rich fertile soil and a vibrant green seedling in sunlit farmland"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#08120E]/85 via-transparent to-black/15" />
+
+              {/* Subtle Floating Bottom Overlay Tag */}
+              <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="px-3 py-1 rounded-full bg-[#08120E]/80 border border-emerald-500/35 text-emerald-300 backdrop-blur-md font-semibold">
+                  Cultivating Intelligence • Growing Sustainability
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[#08120E]/80 border border-teal-500/30 text-teal-300 backdrop-blur-md">
+                  IoT + ML Precision Farming
+                </span>
+              </div>
             </div>
 
             {/* Quick Capability Micro-Pills */}
