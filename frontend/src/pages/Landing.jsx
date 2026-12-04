@@ -220,30 +220,19 @@ export default function Landing() {
             <span>AI-POWERED SMART AGRICULTURE ECOSYSTEM</span>
           </motion.div>
 
-          {/* CENTERPIECE: Attractive Smart Agriculture Hero Image */}
+          {/* CENTERPIECE: Uploaded AgroVision AI Hero Banner */}
           <motion.div
             initial={shouldReduceMotion ? {} : { opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-2xl mx-auto flex flex-col items-center justify-center"
+            className="relative w-full max-w-4xl mx-auto flex flex-col items-center justify-center"
           >
-            <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden bg-[#0E1E18] border border-emerald-500/35 shadow-[0_24px_70px_-15px_rgba(16,185,129,0.28)] group">
+            <div className="relative w-full rounded-3xl overflow-hidden bg-[#0E1E18] border border-emerald-500/35 shadow-[0_24px_70px_-15px_rgba(16,185,129,0.28)] group">
               <img
-                src="/assets/home-farm-hero.jpg"
-                alt="Hands cradling rich fertile soil and a vibrant green seedling in sunlit farmland"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                src="/assets/agrovision-hero-banner.jpg"
+                alt="AgroVision AI — Cultivating Intelligence, Growing Sustainability over sunlit green farmland"
+                className="w-full h-auto block object-cover group-hover:scale-[1.02] transition-transform duration-700"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#08120E]/85 via-transparent to-black/15" />
-
-              {/* Subtle Floating Bottom Overlay Tag */}
-              <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                <span className="px-3 py-1 rounded-full bg-[#08120E]/80 border border-emerald-500/35 text-emerald-300 backdrop-blur-md font-semibold">
-                  Cultivating Intelligence • Growing Sustainability
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-[#08120E]/80 border border-teal-500/30 text-teal-300 backdrop-blur-md">
-                  IoT + ML Precision Farming
-                </span>
-              </div>
             </div>
 
             {/* Quick Capability Micro-Pills */}
